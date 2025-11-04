@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Demand & Supply Visualization</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #2c5aa0;
+            --secondary: #5cb85c;
+            --accent: #f0ad4e;
+            --danger: #d9534f;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), #1e3d6f);
+            color: white;
+            padding: 25px 0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1100px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .card-icon {
+            background: var(--primary);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            border-top: 4px solid var(--primary);
+        }
+
+        .stat-card:nth-child(2) {
+            border-top-color: var(--secondary);
+        }
+
+        .stat-card:nth-child(3) {
+            border-top-color: var(--accent);
+        }
+
+        .stat-card:nth-child(4) {
+            border-top-color: var(--danger);
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        .stat-title {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            background: white;
+            font-size: 1rem;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #1e3d6f;
+        }
+
+        .food-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8f9fa;
+        }
+
+        .food-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .food-info {
+            flex: 1;
+        }
+
+        .food-bar {
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+
+        .demand-bar {
+            background: var(--primary);
+        }
+
+        .supply-bar {
+            background: var(--secondary);
+        }
+
+        .gap-bar {
+            background: var(--danger);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #666;
+            border-top: 1px solid #ddd;
+        }
+
+        .insight-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+        }
+
+        .insight-title {
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .insight-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .insight-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .progress-container {
+            margin: 15px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Food Demand & Supply Visualization</h1>
+            <p class="subtitle">Tracking food production, consumption patterns, and supply chain efficiency to address global food security challenges</p>
+        </header>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-title">Global Food Demand</div>
+                <div class="stat-value">8.02B</div>
+                <div class="stat-desc">tons per year</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Global Food Supply</div>
+                <div class="stat-value">7.45B</div>
+                <div class="stat-desc">tons per year</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Supply-Demand Gap</div>
+                <div class="stat-value">7.1%</div>
+                <div class="stat-desc">deficit</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Food Waste</div>
+                <div class="stat-value">1.3B</div>
+                <div class="stat-desc">tons per year</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="region-select">Region:</label>
+                <select id="region-select">
+                    <option value="global">Global</option>
+                    <option value="asia">Asia</option>
+                    <option value="europe">Europe</option>
+                    <option value="africa">Africa</option>
+                    <option value="americas">Americas</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="year-select">Time Period:</label>
+                <select id="year-select">
+                    <option value="2023">2023</option>
+                    <option value="2022">2022</option>
+                    <option value="2021">2021</option>
+                    <option value="2020">2020</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="category-select">Food Category:</label>
+                <select id="category-select">
+                    <option value="all">All Categories</option>
+                    <option value="grains">Grains</option>
+                    <option value="vegetables">Vegetables</option>
+                    <option value="fruits">Fruits</option>
+                    <option value="protein">Protein</option>
+                    <option value="dairy">Dairy</option>
+                </select>
+            </div>
+            <button id="update-btn">Update Dashboard</button>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Demand vs Supply by Food Category</div>
+                    <div class="card-icon">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="demandSupplyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Regional Food Balance</div>
+                    <div class="card-icon">
+                        <i class="fas fa-globe-americas"></i>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="regionalChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Monthly Demand Patterns</div>
+                    <div class="card-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Supply Chain Efficiency</div>
+                    <div class="card-icon">
+                        <i class="fas fa-truck-loading"></i>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="efficiencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Food Category Analysis</div>
+                <div class="card-icon">
+                    <i class="fas fa-utensils"></i>
+                </div>
+            </div>
+            <div id="food-items">
+                <!-- Food items will be generated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="insight-card">
+            <div class="insight-title">
+                <i class="fas fa-lightbulb"></i>
+                Key Insights & Recommendations
+            </div>
+            <div class="insight-content">
+                <div>
+                    <h3>Demand-Supply Gaps</h3>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span>Grains</span>
+                            <span>12% deficit</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 12%; background-color: var(--danger);"></div>
+                        </div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span>Protein</span>
+                            <span>8% deficit</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 8%; background-color: var(--danger);"></div>
+                        </div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span>Fruits</span>
+                            <span>5% surplus</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 5%; background-color: var(--secondary);"></div>
+                        </div>
+                    </div>
+                    <p style="margin-top: 15px;">Recommendation: Increase grain production by 15% in the next 2 years through agricultural innovation.</p>
+                </div>
+                <div>
+                    <h3>Regional Disparities</h3>
+                    <p>Some regions experience significant food shortages while others have surplus. Key findings:</p>
+                    <ul style="margin: 15px 0 15px 20px;">
+                        <li>Africa faces the largest supply gap at 23%</li>
+                        <li>Europe has a 5% food surplus</li>
+                        <li>Asia has the highest absolute demand</li>
+                    </ul>
+                    <p>Recommendation: Improve distribution networks and reduce trade barriers between regions.</p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Food Demand & Supply Visualization Dashboard &copy; 2023 | Data sourced from FAO, World Bank, and UN reports</p>
+        </footer>
+    </div>
+
+    <script>
+        // Initialize charts when the page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Demand vs Supply Chart
+            const demandSupplyCtx = document.getElementById('demandSupplyChart').getContext('2d');
+            const demandSupplyChart = new Chart(demandSupplyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Grains', 'Vegetables', 'Fruits', 'Protein', 'Dairy'],
+                    datasets: [
+                        {
+                            label: 'Demand (million tons)',
+                            data: [3200, 1500, 900, 1800, 800],
+                            backgroundColor: '#2c5aa0',
+                            borderColor: '#1e3d6f',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Supply (million tons)',
+                            data: [2850, 1450, 950, 1650, 780],
+                            backgroundColor: '#5cb85c',
+                            borderColor: '#449d44',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Million Tons'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Regional Chart
+            const regionalCtx = document.getElementById('regionalChart').getContext('2d');
+            const regionalChart = new Chart(regionalCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Asia', 'Africa', 'Europe', 'Americas', 'Oceania'],
+                    datasets: [{
+                        data: [45, 23, 15, 16, 1],
+                        backgroundColor: [
+                            '#2c5aa0',
+                            '#5cb85c',
+                            '#f0ad4e',
+                            '#d9534f',
+                            '#5bc0de'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        title: {
+                            display: true,
+                            text: 'Food Demand by Region (%)'
+                        }
+                    }
+                }
+            });
+
+            // Monthly Chart
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            const monthlyChart = new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [
+                        {
+                            label: 'Demand',
+                            data: [620, 640, 680, 720, 750, 780, 800, 790, 760, 730, 680, 650],
+                            borderColor: '#2c5aa0',
+                            backgroundColor: 'rgba(44, 90, 160, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Supply',
+                            data: [600, 620, 650, 680, 710, 730, 750, 740, 720, 700, 660, 630],
+                            borderColor: '#5cb85c',
+                            backgroundColor: 'rgba(92, 184, 92, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Million Tons'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Efficiency Chart
+            const efficiencyCtx = document.getElementById('efficiencyChart').getContext('2d');
+            const efficiencyChart = new Chart(efficiencyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Harvesting', 'Processing', 'Storage', 'Transport', 'Retail'],
+                    datasets: [{
+                        label: 'Efficiency Rate (%)',
+                        data: [92, 85, 78, 82, 88],
+                        backgroundColor: [
+                            '#2c5aa0',
+                            '#5cb85c',
+                            '#f0ad4e',
+                            '#d9534f',
+                            '#5bc0de'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+          
